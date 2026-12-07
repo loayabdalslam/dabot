@@ -1,0 +1,6 @@
+onnxruntime>=1.20
+numpy
+soundfile
+tqdm
+fastapi
+uvicorn

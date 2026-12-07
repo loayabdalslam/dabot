@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ar-EG" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="سجّل في قائمة انتظار Dabot واعرف إمتى تقدر تجرّب فريقك من وكلاء الذكاء الاصطناعي.">
+  <title>Dabot | قائمة الانتظار</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      padding: clamp(18px, 5vw, 72px);
+      font-family: Tahoma, Arial, sans-serif;
+      background: #09110e;
+      color: #f2f5ea;
+    }
+    main {
+      width: min(100%, 1060px);
+      padding: clamp(24px, 6vw, 80px);
+      border: 1px solid #35493f;
+      border-radius: 32px;
+      background: radial-gradient(ellipse at 0% 0%, #243d2e, transparent 65%), #111d17;
+      box-shadow: 0 24px 80px #0005;
+    }
+    .brand { display: inline-flex; gap: 10px; align-items: center; font: 750 26px system-ui; }
+    .brand span { color: #c6f978; }
+    h1 { font-size: clamp(32px, 6vw, 68px); line-height: 1.24; margin: .7em 0 .36em; max-width: 14ch; }
+    p { line-height: 1.85; }
+    .intro { color: #d0dbd2; max-width: 52ch; margin-bottom: 32px; }
+    label { display: block; margin-bottom: 10px; font-weight: bold; }
+    .fields { display: flex; gap: 10px; max-width: 580px; }
+    input, button { border-radius: 12px; padding: 14px 16px; min-height: 52px; font: inherit; }
+    input { min-width: 0; flex: 1; border: 1px solid #65796c; background: #0b1510; color: #fff; }
+    input::placeholder { color: #a3b3a8; }
+    button { border: 0; background: #c6f978; color: #19230d; font-weight: bold; cursor: pointer; }
+    button:hover { background: #ddffa9; }
+    button:disabled { opacity: .65; cursor: default; }
+    :focus-visible { outline: 2px solid #e0ffa6; outline-offset: 4px; }
+    .note { color: #b9c8bb; font-size: 13px; margin-bottom: 0; }
+    .status { color: #e0ffa6; margin-bottom: 0; }
+    .status:empty { margin: 0; }
+    .status.error { color: #ffc4ae; }
+    @media (max-width: 540px) { .fields { flex-direction: column; } }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="brand" dir="ltr">Dabot <span aria-hidden="true">✦</span></div>
+    <h1>خلّي المهام تمشي حتى وإنت مشغول</h1>
+    <p class="intro">كوّن فريقك من وكلاء الذكاء الاصطناعي، وزّع عليهم المهام وتابع شغلهم من مكان واحد. سيب إيميلك عشان نبلغك لما تقدر تجرّب Dabot.</p>
+    <form id="waitlist" method="post" data-endpoint="">
+      <label for="email">بريدك الإلكتروني</label>
+      <div class="fields">
+        <input id="email" name="email" type="email" autocomplete="email" dir="ltr" placeholder="you@example.com" required aria-describedby="email-note">
+        <button type="submit">انضم لقائمة الانتظار</button>
+      </div>
+      <p class="note" id="email-note">هنستخدم إيميلك علشان نبلغك بفتح التسجيل.</p>
+    </form>
+    <p class="status" id="status" role="status" aria-atomic="true" tabindex="-1"></p>
+    <noscript><p>فعّل JavaScript عشان تقدر تستخدم الفورم.</p></noscript>
+  </main>
+  <script>
+    const form = document.querySelector('#waitlist');
+    const button = form.querySelector('button');
+    const status = document.querySelector('#status');
+    const campaign = new URLSearchParams(location.search);
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (button.disabled) return;
+      status.classList.remove('error');
+
+      const endpoint = form.dataset.endpoint.trim();
+      if (!/^https:\/\/formspree\.io\/f\/[a-z0-9]+\/?$/i.test(endpoint)) {
+        status.textContent = 'التسجيل لسه ما اتفتحش.';
+        return;
+      }
+
+      const data = new FormData(form);
+      for (const field of ['utm_source', 'utm_medium', 'utm_campaign']) {
+        const value = campaign.get(field)?.trim();
+        if (value) data.set(field, value.slice(0, 200));
+      }
+
+      button.disabled = true;
+      button.textContent = 'جاري التسجيل…';
+      status.textContent = '';
+      try {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { Accept: 'application/json' },
+          body: data
+        });
+        if (!response.ok) throw new Error('Submission failed');
+        status.textContent = 'إنت دلوقتي على قائمة الانتظار! هنبلغك بالإيميل لما تقدر تجرّب Dabot.';
+        form.reset();
+        form.hidden = true;
+        status.focus();
+      } catch {
+        status.classList.add('error');
+        status.textContent = 'التسجيل ما تمّش. جرّب تاني بعد شوية.';
+      } finally {
+        button.disabled = false;
+        button.textContent = 'انضم لقائمة الانتظار';
+      }
+    });
+  </script>
+</body>
+</html>

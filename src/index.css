@@ -1,0 +1,122 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-canvas: #F8F8F6;
+    --bg-surface: #FFFFFF;
+    --bg-subtle: #F2F2EF;
+    --bg-hover: #ECECE8;
+    --text-primary: #0A0A0A;
+    --text-secondary: #696968;
+    --border-hairline: rgba(10, 10, 10, 0.08);
+    --bubble-user: #0A0A0A;
+    --bubble-user-text: #FDFDFC;
+    --bubble-bot: #F3F3F1;
+  }
+
+  .dark {
+    --bg-canvas: #111110;
+    --bg-surface: #1A1A19;
+    --bg-subtle: #232321;
+    --bg-hover: #2C2C2A;
+    --text-primary: #F5F5F3;
+    --text-secondary: #9E9E9B;
+    --border-hairline: rgba(255, 255, 255, 0.09);
+    --bubble-user: #F5F5F3;
+    --bubble-user-text: #0A0A0A;
+    --bubble-bot: #242422;
+  }
+
+  body {
+    font-family: "Inter", "Cairo", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    overflow: hidden;
+    margin: 0;
+  }
+
+  code, pre, .font-mono {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+}
+
+.drag-region {
+  -webkit-app-region: drag;
+}
+.no-drag {
+  -webkit-app-region: no-drag;
+}
+
+@keyframes dabotBlink {
+  0%, 92%, 100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.12);
+  }
+}
+
+@keyframes dabotFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+.dabot-eyes-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: dabotBlink 4.6s infinite ease-in-out;
+}
+
+.dabot-working-float {
+  animation: dabotFloat 2.2s infinite ease-in-out;
+}
+
+@keyframes outboxGradientFlow {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.outbox-gradient-bg {
+  background: linear-gradient(135deg, #4f46e5, #7c3aed, #06b6d4, #10b981);
+  background-size: 240% 240%;
+  animation: outboxGradientFlow 6s ease infinite;
+}
+
+.outbox-gradient-text {
+  background: linear-gradient(120deg, #4f46e5, #7c3aed, #06b6d4, #10b981);
+  background-size: 240% 240%;
+  animation: outboxGradientFlow 6s ease infinite;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.outbox-gradient-ring {
+  box-shadow: 0 0 0 1px rgba(124, 58, 237, 0.25), 0 6px 20px -6px rgba(6, 182, 212, 0.4);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(120, 120, 118, 0.25);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(120, 120, 118, 0.45);
+}

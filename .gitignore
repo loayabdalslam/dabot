@@ -1,0 +1,15 @@
+node_modules/
+dist/
+dist-electron/
+dist-server/
+models/
+tts/__pycache__/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.log
+.env
+.env.local
+.DS_Store
+Thumbs.db

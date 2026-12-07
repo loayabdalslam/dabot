@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+  <defs>
+    <linearGradient id="outboxGrad" x1="16" y1="16" x2="240" y2="240" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4F46E5" />
+      <stop offset="45%" stop-color="#7C3AED" />
+      <stop offset="80%" stop-color="#06B6D4" />
+      <stop offset="100%" stop-color="#10B981" />
+    </linearGradient>
+  </defs>
+  <rect x="12" y="12" width="232" height="232" rx="58" fill="url(#outboxGrad)" />
+  <path d="M58 144V174C58 187.255 68.7452 198 82 198H174C187.255 198 198 187.255 198 174V144" stroke="#FFFFFF" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M128 156V62" stroke="#FFFFFF" stroke-width="16" stroke-linecap="round" />
+  <path d="M88 100L128 58L168 100" stroke="#FFFFFF" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" />
+  <circle cx="96" cy="172" r="7.5" fill="#A5F3FC" />
+  <circle cx="160" cy="172" r="7.5" fill="#A5F3FC" />
+</svg>
