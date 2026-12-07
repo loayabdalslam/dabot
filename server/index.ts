@@ -7,23 +7,16 @@ import express from "express";
 import { WebSocketServer, WebSocket } from "ws";
 import { acpBridge } from "./asp/cliDiscovery.js";
 import { handleAspRpc } from "./asp/protocol.js";
-import { RateLimiter } from "./asp/rateLimiter.js";
-import { DabotDatabase } from "./db/database.js";
-import { seedDatabaseIfEmpty } from "./db/seed.js";
-import { AutomationEngine } from "./engine/automationEngine.js";
-import { BotComputerManager } from "./engine/computer.js";
-import { PermissionBroker } from "./engine/permissions.js";
-import { BotOrchestrator } from "./engine/orchestrator.js";
-import { MeetingAndVoiceEngine } from "./engine/meetingEngine.js";
-import { ProactiveEngine } from "./engine/proactiveEngine.js";
-import { RoutineScheduler } from "./engine/scheduler.js";
+import { createAppContainer } from "./core/container.js";
+import type { DabotDatabase } from "./db/database.js";
+import type { AutomationEngine } from "./engine/automationEngine.js";
+import type { BotComputerManager } from "./engine/computer.js";
+import type { BotOrchestrator } from "./engine/orchestrator.js";
+import type { PermissionBroker } from "./engine/permissions.js";
+import type { ProactiveEngine } from "./engine/proactiveEngine.js";
+import type { RoutineScheduler } from "./engine/scheduler.js";
 import { createApiRouter } from "./routes/api.js";
 import { createStandupRouter } from "./routes/standup.js";
-import { Brain } from "./engine/brain.js";
-import { DocumentStore } from "./engine/documents.js";
-import { StandupEngine } from "./engine/standupEngine.js";
-import { TtsManager } from "./engine/tts.js";
-import { VoiceDirectory } from "./engine/voices.js";
 
 export interface DabotServerHandle {
   port: number;
@@ -48,8 +41,24 @@ export async function createDabotServer(options?: {
     process.env.DABOT_DATA_DIR ||
     path.join(os.homedir(), ".dabot");
 
-  const db = new DabotDatabase(dataDir);
-  seedDatabaseIfEmpty(db);
+  const container = createAppContainer(dataDir);
+  const {
+    db,
+    eventBus,
+    emitEvent,
+    computer,
+    permissions,
+    orchestrator,
+    scheduler,
+    proactiveEngine,
+    automationEngine,
+    meetingEngine,
+    brain,
+    docs,
+    tts,
+    voices,
+    standup,
+  } = container;
 
   const app = express();
   app.use(cors());
@@ -57,46 +66,9 @@ export async function createDabotServer(options?: {
 
   const server = http.createServer(app);
   const wss = new WebSocketServer({ server, path: "/ws" });
-  const clients = new Set<WebSocket>();
-
-  const emitEvent = (event: string, payload: unknown) => {
-    const packet = JSON.stringify({ event, payload, timestamp: new Date().toISOString() });
-    for (const ws of clients) {
-      if (ws.readyState === WebSocket.OPEN) {
-        ws.send(packet);
-      }
-    }
-  };
-
-  const computer = new BotComputerManager(emitEvent);
-  const rateLimiter = new RateLimiter();
-  const permissions = new PermissionBroker(db, emitEvent);
-  const orchestrator = new BotOrchestrator(db, computer, emitEvent, rateLimiter, permissions);
-  const automationEngine = new AutomationEngine(db, orchestrator, emitEvent);
-  const scheduler = new RoutineScheduler(db, orchestrator, emitEvent);
-  scheduler.setAutomationEngine(automationEngine);
-  scheduler.start();
-
-  const proactiveEngine = new ProactiveEngine(db, orchestrator, emitEvent);
-  proactiveEngine.start();
-
-  const meetingEngine = new MeetingAndVoiceEngine(db, computer, orchestrator, emitEvent);
-  meetingEngine.start();
-
-  // One Brain for the whole system; documents, meetings, standups and bot memories all flow into it.
-  const brain = new Brain(db);
-  orchestrator.setBrain(brain);
-  const docs = new DocumentStore(db, brain);
-  const tts = new TtsManager(dataDir);
-  const voices = new VoiceDirectory(db);
-  const standup = new StandupEngine(db, brain, tts, voices, emitEvent);
-  standup.start();
-  if (process.env.DABOT_TTS_AUTOSTART !== "0") {
-    void tts.start().catch((e) => console.warn("[tts] not started:", e instanceof Error ? e.message : e));
-  }
 
   wss.on("connection", (ws) => {
-    clients.add(ws);
+    eventBus.registerClient(ws);
     ws.send(JSON.stringify({ event: "asp.ready", payload: { protocol: "ASP/1.0" } }));
 
     ws.on("message", async (raw) => {
@@ -139,10 +111,6 @@ export async function createDabotServer(options?: {
       } catch {
         // Ignore malformed WS frames
       }
-    });
-
-    ws.on("close", () => {
-      clients.delete(ws);
     });
   });
 
@@ -189,17 +157,9 @@ export async function createDabotServer(options?: {
     proactiveEngine,
     automationEngine,
     close: async () => {
-      scheduler.stop();
-      proactiveEngine.stop();
-      meetingEngine.stop();
-      standup.stop();
-      tts.stop();
-      acpBridge.closeAll();
-      permissions.cancelAll();
-      await computer.closeAll();
       wss.close();
       await new Promise<void>((resolve) => server.close(() => resolve()));
-      db.db.close();
+      await container.shutdown();
     },
   };
 }
